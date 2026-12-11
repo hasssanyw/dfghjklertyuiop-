@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<title>WIFI Analyst · Liquid Glass</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-base: #050b16;
+  --glass-bg: rgba(18, 30, 52, 0.56);
+  --glass-bg-elevated: rgba(28, 46, 78, 0.68);
+  --glass-pill: rgba(255, 255, 255, 0.14);
+  --glass-input: rgba(10, 18, 34, 0.52);
+  --text-primary: #f4f8ff;
+  --text-secondary: #98aecb;
+  --accent: #5ac8fa;
+  --accent-2: #818cf8;
+  --good: #34d399;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --rim-light: rgba(255, 255, 255, 0.34);
+  --rim-mid: rgba(255, 255, 255, 0.10);
+  --rim-shadow: rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 22px 48px -12px rgba(0, 0, 0, 0.55), 0 4px 16px -4px rgba(0, 0, 0, 0.3);
+  --shadow-dock: 0 24px 54px -10px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  --blur-heavy: 28px;
+  --blur-med: 18px;
+  --spring: cubic-bezier(0.32, 1.28, 0.54, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.light {
+  color-scheme: light;
+  --bg-base: #e9f1fb;
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.80);
+  --glass-pill: rgba(255, 255, 255, 0.88);
+  --glass-input: rgba(235, 243, 253, 0.72);
+  --text-primary: #0f1f38;
+  --text-secondary: #536884;
+  --accent: #0284c7;
+  --accent-2: #6366f1;
+  --good: #059669;
+  --warn: #d97706;
+  --bad: #e11d48;
+  --rim-light: rgba(255, 255, 255, 0.95);
+  --rim-mid: rgba(255, 255, 255, 0.45);
+  --rim-shadow: rgba(15, 35, 65, 0.08);
+  --shadow-lg: 0 18px 40px -12px rgba(24, 58, 102, 0.14), 0 4px 14px -4px rgba(24, 58, 102, 0.06);
+  --shadow-dock: 0 20px 44px -10px rgba(20, 50, 90, 0.20), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+  font-size: 15px;
+  overflow-x: hidden;
+  transition: background-color 0.35s var(--ease-smooth), color 0.35s var(--ease-smooth);
+}
+
+/* Ambient Liquid Mesh Background */
+.ambient-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.46;
+  animation: orbFloat 18s ease-in-out infinite alternate;
+}
+
+body.light .orb {
+  opacity: 0.55;
+  filter: blur(80px);
+}
+
+.orb-1 {
+  width: 340px;
+  height: 340px;
+  top: -90px;
+  right: -60px;
+  background: radial-gradient(circle, #0ea5e9 0%, transparent 70%);
+}
+
+.orb-2 {
+  width: 300px;
+  height: 300px;
+  top: 28%;
+  left: -90px;
+  background: radial-gradient(circle, #6366f1 0%, transparent 70%);
+  animation-delay: -6s;
+}
+
+.orb-3 {
+  width: 320px;
+  height: 320px;
+  bottom: -60px;
+  right: 12%;
+  background: radial-gradient(circle, #14b8a6 0%, transparent 70%);
+  animation-delay: -12s;
+}
+
+@keyframes orbFloat {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-24px, 32px, 0) scale(1.12); }
+}
+
+/* Liquid Glass Surface & Specular Rim */
+.lg-surface {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-heavy)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--blur-heavy)) saturate(175%);
+  box-shadow: var(--shadow-lg), inset 0 1px 0.5px rgba(255, 255, 255, 0.16);
+  border-radius: 26px;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 0%;
+}
+
+.lg-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: linear-gradient(145deg, var(--rim-light) 0%, var(--rim-mid) 42%, rgba(255, 255, 255, 0.04) 70%, var(--rim-light) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lg-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.11), transparent 70%);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.lg-surface:hover::after,
+.lg-surface.glint-active::after {
+  opacity: 1;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px 14px 128px;
+}
+
+/* Floating Glass Header */
+.top {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  width: calc(100% + 16px);
+  margin-left: -8px;
+  min-height: 104px;
+  padding: 16px 22px 14px;
+  border-radius: 24px;
+  margin-bottom: 16px;
+}
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.brand-orb {
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35), inset 0 1.5px 1px rgba(255, 255, 255, 0.65);
+  flex-shrink: 0;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+}
+
+.sub {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.pill-btn {
+  border: 1px solid var(--rim-mid);
+  background: var(--glass-pill);
+  color: var(--text-primary);
+  border-radius: 999px;
+  height: 36px;
+  padding: 0 13px;
+  font-weight: 700;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.12);
+  transition: transform 0.22s var(--spring), background 0.2s ease;
+}
+
+.pill-btn:active {
+  transform: scale(0.92);
+}
+
+.credit-byline{position:static;flex:0 0 100%;margin-left:49px;margin-top:-5px;direction:ltr;font-size:12.5px;font-weight:600;letter-spacing:.15px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;color:var(--text-secondary);opacity:.96;pointer-events:none}
+
+/* Sections */
+.section {
+  display: none;
+  animation: glassEnter 0.36s var(--ease-smooth);
+}
+
+.section.active {
+  display: block;
+}
+
+@keyframes glassEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Hero Banner */
+.hero {
+  padding: 22px 20px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.28) 0%, rgba(99, 102, 241, 0.22) 55%, rgba(20, 184, 166, 0.20) 100%), var(--glass-bg);
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(90, 200, 250, 0.14);
+  border: 1px solid rgba(90, 200, 250, 0.28);
+  margin-bottom: 10px;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 8px var(--good);
+  animation: pulseGlow 2s infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.hero h2 {
+  margin: 0 0 7px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+/* Bento Grid Tiles */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin-bottom: 14px;
+}
+
+.tile {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-med)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--blur-med)) saturate(165%);
+  border: 1px solid var(--rim-mid);
+  border-radius: 22px;
+  padding: 15px 14px;
+  text-align: start;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 106px;
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.28s var(--spring), background 0.2s ease, border-color 0.2s ease;
+}
+
+.tile:active {
+  transform: scale(0.95);
+}
+
+.tile-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--glass-pill);
+  border: 1px solid var(--rim-mid);
+  color: var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.tile b {
+  display: block;
+  margin-top: 11px;
+  font-size: 14.5px;
+  font-weight: 750;
+}
+
+.tile small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  margin-top: 2px;
+  display: block;
+}
+
+/* Cards & Controls */
+.card {
+  padding: 17px 16px;
+  margin-bottom: 13px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.muted {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+.row {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.input {
+  width: 100%;
+  background: var(--glass-input);
+  border: 1px solid var(--rim-mid);
+  color: var(--text-primary);
+  padding: 13px 14px;
+  border-radius: 16px;
+  margin: 5px 0 9px;
+  font-size: 14px;
+  outline: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3.5px rgba(90, 200, 250, 0.18), inset 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+select.input {
+  appearance: none;
+}
+
+.btn {
+  position: relative;
+  border: none;
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-weight: 750;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 24px -6px rgba(56, 189, 248, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 0.24s var(--spring), opacity 0.2s, filter 0.2s;
+}
+
+.btn:active {
+  transform: scale(0.95);
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+.btn.alt {
+  background: var(--glass-pill);
+  color: var(--text-primary);
+  border: 1px solid var(--rim-mid);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.smallbtn {
+  border: 1px solid var(--rim-mid);
+  background: var(--glass-pill);
+  color: var(--text-primary);
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s var(--spring);
+}
+
+.smallbtn:active {
+  transform: scale(0.94);
+}
+
+/* Glass Stat Capsules */
+.statgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.stat {
+  background: var(--glass-input);
+  border: 1px solid var(--rim-mid);
+  padding: 13px 8px;
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.stat strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+  direction: ltr;
+  margin-bottom: 3px;
+}
+
+.stat small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  display: block;
+}
+
+/* Progress Bar */
+.bar {
+  height: 8px;
+  background: var(--glass-input);
+  border: 1px solid var(--rim-mid);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 13px;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--good));
+  box-shadow: 0 0 12px var(--accent);
+  transition: width 0.25s var(--ease-smooth);
+}
+
+.current-dns-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 4px;padding:12px 14px;border:1px solid var(--rim-mid);border-radius:16px;background:var(--glass-input)}
+.current-dns-toggle .copy{display:flex;flex-direction:column;gap:3px}.current-dns-toggle small{font-size:11px;color:var(--text-secondary)}
+.switch-control{position:relative;width:48px;height:28px;flex:0 0 48px}.switch-control input{opacity:0;width:0;height:0}.switch-control span{position:absolute;inset:0;border-radius:99px;background:#64748b;transition:.2s;cursor:pointer}.switch-control span:before{content:"";position:absolute;width:20px;height:20px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px #0004}.switch-control input:checked+span{background:var(--good)}.switch-control input:checked+span:before{transform:translateX(20px)}
+.current-dns-result{border-color:rgba(34,197,94,.7)!important;background:rgba(34,197,94,.10)!important}.current-dns-result span:first-child>b{color:#22c55e}.current-dns-result .current-label{color:#22c55e;font-weight:800;font-size:11px;display:block;margin-top:3px}
+.channel-location-warning{padding:11px 13px;margin:10px 0;border-radius:13px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.09);color:#ef4444;font-size:13px;font-weight:700;line-height:1.55}
+/* Result Rows */
+.result {
+  padding: 12px 10px;
+  margin: 6px 0;
+  border-radius: 15px;
+  background: var(--glass-input);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  direction: ltr;
+  text-align: left;
+}
+
+.result span {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.result small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.dns-result{cursor:pointer;transition:border-color .18s,background .18s;position:relative}
+.dns-result:active{transform:scale(.995)}
+.dns-result.selected{border:1px solid var(--accent);background:var(--glass-pill);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)}
+.dns-result .dns-pick{font-size:10px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.warn { color: var(--warn); }
+
+.pair-box {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.14), rgba(90, 200, 250, 0.12));
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  font-size: 13px;
+  line-height: 1.75;
+  direction: ltr;
+  text-align: left;
+}
+
+.pair-box:empty {
+  display: none;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.68;
+  margin-top: 10px;
+}
+
+/* Floating Liquid Glass Bottom Dock */
+.dock-wrapper {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.liquid-dock {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 460px;
+  height: 66px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(32px) saturate(195%);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  box-shadow: var(--shadow-dock);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.liquid-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: linear-gradient(180deg, var(--rim-light) 0%, var(--rim-mid) 50%, var(--rim-light) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.liquid-pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / 5);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22), inset 0 1.5px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 0.42s var(--spring), width 0.28s var(--spring);
+  pointer-events: none;
+  z-index: 1;
+}
+
+body.light .liquid-pill {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(240, 247, 255, 0.85) 100%);
+  border: 1px solid #ffffff;
+  box-shadow: 0 8px 20px rgba(15, 45, 85, 0.14), inset 0 1px 0 #ffffff;
+}
+
+.liquid-dock.dragging .liquid-pill {
+  transition: none;
+  transform-origin: center;
+}
+
+.dock-item {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.22s ease, transform 0.24s var(--spring);
+}
+
+.dock-item.active {
+  color: var(--accent);
+  transform: translateY(-1px) scale(1.04);
+}
+
+.dock-item svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.1;
+  pointer-events: none;
+}
+
+.dock-item span {
+  pointer-events: none;
+}
+
+/* Liquid Glass Bottom Sheet (More Tools) */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(3, 8, 18, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.glass-sheet {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  max-width: 520px;
+  margin: 0 auto;
+  z-index: 90;
+  padding: 14px 16px 20px;
+  border-radius: 30px;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(34px) saturate(190%);
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  border: 1px solid var(--rim-light);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.65);
+  transform: translateY(115%);
+  transition: transform 0.38s var(--spring);
+}
+
+.glass-sheet.open {
+  transform: translateY(0);
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: var(--rim-light);
+  margin: 0 auto 14px;
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.sheet-btn {
+  background: var(--glass-input);
+  border: 1px solid var(--rim-mid);
+  border-radius: 18px;
+  padding: 13px 8px;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s var(--spring), border-color 0.2s;
+}
+
+.sheet-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(90, 200, 250, 0.14);
+}
+
+.sheet-btn:active {
+  transform: scale(0.94);
+}
+
+/* Hidden legacy nav kept for seamless compatibility */
+.nav-legacy {
+  display: none;
+}
+
+pre#reportText {
+  background: var(--glass-input);
+  border: 1px solid var(--rim-mid);
+  border-radius: 16px;
+  padding: 13px;
+  direction: ltr;
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+
+/* Wi-Fi spectrum analysis panels */
+.spectrum-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--text-secondary);font-size:11px;margin:8px 0}
+.spectrum-legend span{display:inline-flex;align-items:center;gap:5px}
+.legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--accent)}
+.graph-wrap{width:100%;overflow:hidden;border-radius:16px;background:var(--glass-input);border:1px solid var(--rim-mid);padding:10px;margin-top:10px}
+.graph-wrap svg{display:block;width:100%;height:auto;min-height:150px}
+.channel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.channel-chip{padding:10px 6px;border-radius:14px;background:var(--glass-input);border:1px solid var(--rim-mid);text-align:center;min-width:0}
+.channel-chip b{display:block;color:var(--accent);font-size:16px;direction:ltr}
+.channel-chip small{display:block;color:var(--text-secondary);font-size:10px;margin-top:3px}
+.recommend-card{padding:15px;border-radius:18px;background:linear-gradient(135deg,rgba(52,211,153,.16),rgba(90,200,250,.12));border:1px solid rgba(52,211,153,.3);margin-top:12px;line-height:1.8}
+.recommend-card strong{font-size:22px;color:var(--good);direction:ltr;display:inline-block}
+.channel-row{display:grid;grid-template-columns:58px 1fr 54px;gap:8px;align-items:center;margin:9px 0;font-size:12px;direction:ltr}
+.channel-track{height:9px;background:var(--glass-input);border-radius:99px;overflow:hidden;border:1px solid var(--rim-mid)}
+.channel-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad))}
+@media(min-width:900px){.wrap{max-width:1120px;padding:26px 28px 140px}.top{min-height:108px;padding:17px 24px 15px;gap:12px 22px}.brand-wrap{flex-basis:360px}.tools{gap:9px}.credit-byline{margin-left:49px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.liquid-dock{max-width:760px;margin-left:auto;margin-right:auto}}
+@media(max-width:600px){.top{width:100%;margin-left:0;padding:14px 14px 13px;gap:10px}.brand-wrap{gap:8px;flex-basis:100%;min-width:0}.tools{gap:5px;margin-left:46px}.pill-btn{padding-left:10px;padding-right:10px}.credit-byline{margin-left:46px;margin-top:-3px;font-size:12px}}\n@media(max-width:380px){.channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.channel-row{grid-template-columns:48px 1fr 46px}}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* DNS changer controls — clear, state-based connection button */
+.dns-change-btn{width:100%;min-height:88px;border:1px solid rgba(248,113,113,.52);border-radius:20px;padding:16px 20px;background:linear-gradient(120deg,rgba(239,68,68,.18),rgba(185,28,28,.08)),var(--glass-bg);color:var(--text-primary);display:flex;align-items:center;justify-content:flex-start;gap:16px;cursor:pointer;box-shadow:var(--shadow-md),inset 0 1px 0 rgba(255,255,255,.16);text-align:start;transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .18s ease;}
+.dns-change-btn:active{transform:scale(.985);}
+.dns-change-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px;}
+.dns-change-btn .power{width:52px;height:52px;flex:0 0 52px;border-radius:16px;display:grid;place-items:center;background:rgba(239,68,68,.16);border:1px solid rgba(248,113,113,.38);color:#f87171;}
+.dns-change-btn .power svg{width:27px;height:27px;display:block;}
+.dns-change-btn .dns-btn-copy{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.dns-change-btn .dns-btn-copy b{font-size:17px;line-height:1.25;}
+.dns-change-btn .dns-btn-copy small{font-size:12px;line-height:1.5;color:var(--text-secondary);overflow-wrap:anywhere;}
+.dns-change-btn.connected{border-color:rgba(52,211,153,.62);background:linear-gradient(120deg,rgba(16,185,129,.2),rgba(5,150,105,.08)),var(--glass-bg);box-shadow:var(--shadow-md),inset 0 1px 0 rgba(255,255,255,.18);}
+.dns-change-btn.connected .power{background:rgba(16,185,129,.17);border-color:rgba(52,211,153,.42);color:#34d399;}
+.dns-change-btn.disconnected{border-color:rgba(248,113,113,.52);}
+.dns-change-btn.disconnected .power{color:#f87171;}
+.dns-modal{position:fixed;inset:0;z-index:120;background:rgba(2,8,20,.62);backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:18px;}
+.dns-modal.open{display:flex;}
+.dns-modal-panel{width:100%;max-width:480px;max-height:85vh;overflow:auto;padding:18px;border-radius:24px;background:var(--glass-bg-elevated);border:1px solid var(--rim-light);box-shadow:var(--shadow-lg);}
+.dns-modal-panel .input{margin-top:8px;}
+.dns-vpn-state{margin-top:10px;font-size:12px;color:var(--text-secondary);}
+
+</style>
+</head>
+<body>
+
+<div class="ambient-canvas">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<main class="wrap">
+  <!-- Floating Liquid Glass Header -->
+  <header class="top lg-surface">
+    <div class="brand-wrap" onclick="goHome()" style="cursor:pointer">
+      <div class="brand-orb">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="brand">WIFI Analyst</div>
+        <div class="sub" id="tagline">تحليل الشبكة والإنترنت</div>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="pill-btn" onclick="goHome()" id="homeTopBtn" title="Home">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </button>
+      <button class="pill-btn" onclick="toggleLang()" id="langBtn">EN</button>
+      <button class="pill-btn" onclick="toggleTheme()" id="themeBtn">☀</button>
+    </div>
+    <div class="credit-byline">By Hassan Zitouny</div>
+  </header>
+
+  <!-- HOME SECTION -->
+  <div id="home" class="section active">
+    <div class="hero lg-surface">
+      <div class="hero-badge"><span class="pulse-dot"></span><span>Liquid Glass Engine</span></div>
+      <h2 id="welcome">كل ما تحتاجه لفحص شبكتك</h2>
+      <p id="desc">أدوات عملية لتحليل DNS وMTU والسرعة واستقرار الاتصال وإشارة Wi-Fi.</p>
+    </div>
+    <div class="grid" id="tiles"></div>
+    <div class="card lg-surface">
+      <div class="card-head">
+        <h3 id="quickTitle">ملخص الشبكة</h3>
+      </div>
+      <div class="muted" id="quick" style="margin:0">ابدأ أحد الاختبارات للحصول على نتائج شبكتك.</div>
+    </div>
+  </div>
+
+  <!-- DNS SECTION -->
+  <div id="dns" class="section">
+    <div class="card lg-surface">
+      <div class="card-head">
+        <h3 data-i="dnsTitle">محلل DNS</h3>
+      </div>
+      <div class="muted" data-i="dnsDesc">اختبار استعلام DNS حقيقي عبر UDP/53 إلى example.com.</div>
+      <div class="current-dns-toggle">
+        <div class="copy"><b id="currentDnsTitle">خادم DNS الحالي</b><small id="currentDnsHint">إضافة DNS المستخدم حالياً إلى الفحص</small></div>
+        <label class="switch-control" aria-label="Current DNS"><input id="currentDnsSwitch" type="checkbox" onchange="toggleCurrentDns(this.checked)"><span></span></label>
+      </div>
+      <div class="row">
+        <button class="btn" onclick="runDNS()" data-i="runAll">اختبار جميع الخوادم</button>
+        <button class="btn alt" onclick="stopTests()" data-i="stop">إيقاف</button>
+      </div>
+      <div class="statgrid">
+        <div class="stat"><strong id="dnsCount">0</strong><small data-i="servers">الخوادم</small></div>
+        <div class="stat"><strong id="dnsDone">0</strong><small data-i="tested">تم اختبارها</small></div>
+        <div class="stat"><strong id="dnsBest">—</strong><small data-i="best">أفضل استجابة</small></div>
+      </div>
+      <div class="bar"><i id="dnsBar"></i></div>
+    </div>
+
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="dnsChanger">مغيّر DNS عبر VPN</h3><button class="smallbtn" onclick="openDnsModal()" data-i="manualAdd">إضافة DNS يدوي</button></div>
+      <button id="dnsVpnButton" class="dns-change-btn disconnected" onclick="toggleDnsVpn()" type="button" aria-label="اتصال DNS">
+        <span class="power" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M5.2 5.2a9.5 9.5 0 1 0 13.6 0"/></svg></span>
+        <span class="dns-btn-copy"><b id="dnsVpnAction">اتصال بخادم DNS</b><small id="dnsVpnCaption">اضغط للاتصال بالخادم المحدد من النتائج بالأسفل</small></span>
+      </button>
+      <div id="dnsVpnState" class="dns-vpn-state">غير متصل</div>
+    </div>
+
+    <div class="dns-modal" id="dnsManualModal" onclick="if(event.target===this)closeDnsModal()">
+      <div class="dns-modal-panel">
+        <div class="card-head"><h3 data-i="manual">إضافة DNS يدوي</h3><button class="smallbtn" onclick="closeDnsModal()">✕</button></div>
+        <input class="input" id="dnsIp" placeholder="DNS IP (مثال 1.2.3.4)" dir="ltr">
+        <input class="input" id="dnsName" placeholder="اسم اختياري (مثال My DNS)">
+        <div class="row"><button class="btn" onclick="addDNS()" data-i="add">إضافة</button></div>
+        <div id="customDns" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="ranking">نتائج الخوادم</h3></div>
+      <input class="input" id="dnsSearch" placeholder="بحث عن IP أو اسم" oninput="renderDNS()">
+      <div id="dnsPair" class="pair-box"></div>
+      <p class="muted" style="margin:12px 2px 6px" data-i="pickDnsHint">اختر خادم DNS من النتائج بالأسفل للاتصال به مباشرة.</p>
+      <div id="dnsResults" style="margin-top:8px"></div>
+    </div>
+    <div class="note" data-i="dnsNote">الاختبار يقيس زمن استجابة استعلام DNS؛ قد تمنع بعض الشبكات أو الخوادم هذا النوع من الاستعلام.</div>
+  </div>
+
+  <!-- MTU SECTION -->
+  <div id="mtu" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="mtuTitle">مختبر MTU</h3></div>
+      <input class="input" id="mtuHost" value="8.8.8.8" placeholder="Host" dir="ltr">
+      <div class="row">
+        <button class="btn" onclick="runMTU()" data-i="start">ابدأ الاختبار</button>
+        <button class="btn alt" onclick="stopTests()" data-i="stop">إيقاف</button>
+      </div>
+      <div id="mtuResult" class="note"></div>
+      <div id="mtuRows" style="margin-top:8px"></div>
+    </div>
+    <div class="note" data-i="mtuNote">أفضل قيمة لمسار الاتصال إلى الهوست المختار؛ لا يغيّر التطبيق إعداد الراوتر. قد لا تدعم بعض إصدارات أندرويد اختبار DF.</div>
+  </div>
+
+  <!-- PACKET LOSS SECTION -->
+  <div id="packet" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="packetTitle">اختبار فقدان الحزم</h3></div>
+      <input class="input" id="packetHost" value="1.1.1.1" dir="ltr">
+      <label class="muted" for="packetCount" data-i="packetCountLabel" style="display:block;margin-bottom:2px">عدد الحزم</label>
+      <select class="input" id="packetCount">
+        <option value="20">20</option>
+        <option value="30">30</option>
+        <option value="40">40</option>
+        <option value="50">50</option>
+      </select>
+      <div class="row">
+        <button class="btn" onclick="runPacket()" data-i="start">ابدأ الاختبار</button>
+        <button class="btn alt" onclick="stopTests()" data-i="stop">إيقاف</button>
+      </div>
+      <div id="packetResult" class="note"></div>
+    </div>
+  </div>
+
+  <!-- SPEED SECTION -->
+  <div id="speed" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="speedTitle">اختبار سرعة الإنترنت</h3></div>
+      <div class="row">
+        <button class="btn" onclick="runSpeed()" data-i="start">ابدأ الاختبار</button>
+      </div>
+      <div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="stat"><strong id="download">—</strong><small>Download Mbps</small></div>
+        <div class="stat"><strong id="upload">—</strong><small>Upload Mbps</small></div>
+      </div>
+      <div id="speedInfo" class="note"></div>
+    </div>
+    <div class="note" data-i="speedNote">يتطلب الاختبار اتصالاً بخدمة قياس خارجية ونقل بيانات فعلية.</div>
+  </div>
+
+  <!-- DEVICES SECTION -->
+  <div id="devices" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="devicesTitle">الأجهزة المتصلة</h3></div>
+      <button class="btn" onclick="scanDevices()" data-i="scan">فحص الشبكة المحلية</button>
+      <div id="devicesInfo" class="note"></div>
+    </div>
+  </div>
+
+  <!-- WIFI SECTION -->
+  <div id="wifi" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="wifiTitle">تحليل إشارة Wi-Fi</h3></div>
+      <button class="btn" onclick="loadWifi()" data-i="refresh">تحديث المعلومات</button>
+      <div id="wifiInfo" class="note"></div>
+    </div>
+  </div>
+
+
+  <!-- CHANNEL WIDTH SECTION -->
+  <div id="chwidth" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="widthTitle">محلل Channel Width</h3></div>
+      <p class="muted" data-i="widthDesc">تحليل نطاق الشبكة والإشارة والازدحام لتقدير عرض القناة الأنسب.</p>
+      <button class="btn" onclick="runSpectrumAnalysis()" data-i="analyzeSpectrum">فحص الطيف وتحليل عرض القناة</button>
+      <div id="widthStatus" class="note"></div>
+      <div id="widthRecommendation"></div>
+    </div>
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="widthCompare">مقارنة عروض القناة</h3></div>
+      <div id="widthStats" class="statgrid"></div>
+      <div id="widthGraph" class="graph-wrap"></div>
+      <div id="widthRows"></div>
+      <p class="note" data-i="widthCaveat">النتيجة تقديرية مبنية على الشبكات التي رصدها الهاتف، وليست قياساً مباشراً لأداء كل عرض. يعتمد الدعم الفعلي على الراوتر والجهاز.</p>
+    </div>
+  </div>
+
+  <!-- BEST CHANNEL SECTION -->
+  <div id="channel" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="channelTitle">مستشار أفضل قناة Wi-Fi</h3></div>
+      <p class="muted" data-i="channelDesc">يرصد القنوات المشغولة ويقارن قوة الشبكات المجاورة والتداخل المتوقع.</p>
+      <div id="channelLocationWarning" class="channel-location-warning" hidden></div>
+      <button class="btn" onclick="runChannelAnalysis()" data-i="scanChannels">مسح الشبكات واختيار أفضل قناة</button>
+      <div id="channelStatus" class="note"></div>
+      <div id="channelRecommendation"></div>
+    </div>
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="channelMap">خريطة ازدحام القنوات</h3></div>
+      <div id="channelBand" class="row"></div>
+      <div id="channelGraph" class="graph-wrap"></div>
+      <div id="channelRanking"></div>
+      <div id="channelNetworks" style="margin-top:12px"></div>
+      <p class="note" data-i="channelCaveat">اختر القناة المقترحة يدوياً من إعدادات الراوتر. قد تختلف النتائج حسب مكان الهاتف ووقت الفحص، وبعض الأجهزة لا تعرض كل الشبكات.</p>
+    </div>
+  </div>
+
+  <!-- REPORT SECTION -->
+  <div id="report" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="reportTitle">تقرير الشبكة</h3></div>
+      <div class="row">
+        <button class="btn" onclick="makeReport()" data-i="makeReport">إنشاء التقرير</button>
+        <button class="btn alt" onclick="shareReport()" data-i="share">مشاركة التقرير</button>
+      </div>
+      <pre id="reportText" class="note"></pre>
+    </div>
+  </div>
+
+  <!-- HISTORY SECTION -->
+  <div id="history" class="section">
+    <div class="card lg-surface">
+      <div class="card-head">
+        <h3 data-i="historyTitle">سجل الاختبارات</h3>
+        <button class="smallbtn" onclick="clearHistory()" data-i="clear">مسح السجل</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS SECTION -->
+  <div id="settings" class="section">
+    <div class="card lg-surface">
+      <div class="card-head"><h3 data-i="settingsTitle">الإعدادات</h3></div>
+      <p class="muted" data-i="settingsDesc">اللغة والمظهر محفوظان على الجهاز.</p>
+      <div class="row">
+        <button class="btn alt" onclick="toggleLang()">العربية / English</button>
+        <button class="btn alt" onclick="toggleTheme()">Dark / Light</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-legacy" id="nav"></div>
+  <div class="note" id="footer" style="text-align:center;opacity:0.78">WIFI Analyst · نتائج الاختبارات تعتمد على الشبكة وصلاحيات أندرويد والخدمات المتاحة.</div>
+</main>
+
+<!-- Floating iOS 26 Liquid Glass Bottom Dock -->
+<div class="dock-wrapper">
+  <nav class="liquid-dock" id="liquidDock" dir="ltr">
+    <div class="liquid-pill" id="liquidPill"></div>
+    <button class="dock-item active" data-tab="home" onclick="show('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span data-dock="0">الرئيسية</span>
+    </button>
+    <button class="dock-item" data-tab="dns" onclick="show('dns')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span data-dock="1">DNS</span>
+    </button>
+    <button class="dock-item" data-tab="mtu" onclick="show('mtu')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+      <span data-dock="2">MTU</span>
+    </button>
+    <button class="dock-item" data-tab="speed" onclick="show('speed')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+      <span data-dock="3">السرعة</span>
+    </button>
+    <button class="dock-item" data-tab="more" onclick="toggleMoreSheet(true)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span data-dock="4">الأدوات</span>
+    </button>
+  </nav>
+</div>
+
+<!-- More Tools Liquid Glass Sheet -->
+<div class="sheet-backdrop" id="sheetBackdrop" onclick="toggleMoreSheet(false)"></div>
+<div class="glass-sheet" id="moreSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-grid" id="sheetGrid"></div>
+</div>
+
+<script>
+const turkish=["5.133.102.199","5.180.184.46","5.188.190.35","31.169.76.32","31.210.69.170","31.210.69.172","45.11.97.247","45.84.221.12","45.94.169.151","45.149.24.102","45.149.24.126","45.149.24.227","45.194.74.90","45.194.74.114","45.194.74.119","62.3.12.247","80.253.255.40","82.222.49.190","84.38.241.202","84.51.39.131","85.153.171.78","87.76.138.29","87.76.138.36","88.255.10.190","89.45.94.45","89.251.21.3","89.251.21.20","89.251.21.154","89.251.21.157","89.251.21.171","89.251.21.221","89.252.155.70","91.93.0.177","91.93.47.158","91.93.51.145","92.44.163.22","92.45.55.179","92.45.122.212","95.0.24.60","95.0.29.82","95.0.74.118","95.0.135.137","95.0.135.158","95.0.169.185","95.0.213.182","95.3.26.86","95.3.38.174","95.173.160.109","95.173.165.222","95.173.191.72","95.173.191.73","138.124.107.211","141.11.109.236","149.34.192.60","149.34.213.192","149.34.213.193","149.34.215.152","149.34.222.124","159.253.80.158","164.37.236.193","176.43.5.25","176.53.10.139","176.88.15.66","176.88.191.235","176.236.226.166","176.236.227.110","185.28.3.130","185.126.218.194","185.135.99.14","185.168.153.212","185.184.208.159","185.190.17.254","185.208.102.16","185.218.219.134","185.218.219.142","188.132.155.175","188.132.232.38","188.132.232.196","188.132.232.197","194.62.52.180","195.87.105.170","195.142.194.250","195.142.195.226","195.142.250.56","195.155.99.46","195.175.15.182","195.175.49.10","195.175.74.10","195.175.209.130","195.214.188.218","201.4.64.7","201.4.64.227","201.4.65.12","201.4.65.46","201.4.65.71","201.4.65.76","201.4.65.81","201.4.65.84","201.4.65.176","201.4.65.179","201.4.69.5","201.4.69.41","201.4.69.101","201.4.69.107","201.4.69.179","201.4.69.180","201.4.69.243","201.4.71.40","201.4.71.41","201.4.71.52","201.4.71.165","201.4.71.208","201.4.71.209","201.4.71.211","202.78.174.111","205.234.123.40","205.234.123.53","212.64.215.29","212.68.54.221","212.108.154.57","212.156.130.186","212.174.17.65","212.174.49.59","212.174.120.250","212.174.144.44","212.175.50.71","212.175.114.247","213.74.28.51","213.74.174.155","213.153.175.250","213.153.184.250","222.167.236.30","222.167.236.81","222.167.236.134","222.167.236.176","222.167.236.250","222.167.236.251","31.7.36.36","31.7.37.37","88.248.51.121","88.249.41.163","31.206.52.78","46.221.14.44","213.14.11.162","213.14.11.164","213.74.195.52","176.53.10.136","194.27.192.5","194.27.192.6","91.93.58.175","95.173.168.180","195.21.58.113","85.105.81.252","78.186.60.77","85.102.10.64","81.213.148.253","193.192.113.146","176.235.135.204","45.12.55.56","88.250.238.6","45.74.158.158","94.138.192.35","91.93.150.194","91.93.102.43","84.51.27.194","46.45.187.184","92.45.59.195"];
+const globalDns=[
+["Google","8.8.8.8"],["Google","8.8.4.4"],["Cloudflare","1.1.1.1"],["Cloudflare","1.0.0.1"],
+["Quad9","9.9.9.9"],["Quad9","149.112.112.112"],["OpenDNS","208.67.222.222"],["OpenDNS","208.67.220.220"],
+["AdGuard","94.140.14.14"],["AdGuard","94.140.15.15"],["Control D","76.76.2.0"],["Control D","76.76.10.0"],
+["CleanBrowsing","185.228.168.9"],["CleanBrowsing","185.228.169.9"],["Level3","4.2.2.1"],["Level3","4.2.2.2"],
+["DNS.WATCH","84.200.69.80"],["DNS.WATCH","84.200.70.40"],["Comodo","8.26.56.26"],["Comodo","8.20.247.20"],
+["Yandex","77.88.8.8"],["Yandex","77.88.8.1"],["Neustar","156.154.70.1"],["Neustar","156.154.71.1"],
+["Turkey","213.74.0.1"],["Turkey","213.74.1.1"]
+];
+
+let custom=JSON.parse(localStorage.customDns||"[]"), results={},busy=false,stopFlag=false,history=JSON.parse(localStorage.history||"[]"),report="",currentDnsIp="",currentDnsEnabled=localStorage.currentDnsEnabled==="1";
+const $=id=>document.getElementById(id);
+const keys=["home","dns","mtu","packet","speed","devices","wifi","chwidth","channel","report","history","settings"];
+const labels={
+  ar:["الرئيسية","DNS","MTU","فقدان الحزم","السرعة","الأجهزة","Wi-Fi","عرض القناة","أفضل قناة","التقرير","السجل","الإعدادات"],
+  en:["Home","DNS","MTU","Packet Loss","Speed","Devices","Wi-Fi","Channel Width","Best Channel","Report","History","Settings"]
+};
+const dockLabels={
+  ar:["الرئيسية","DNS","MTU","السرعة","الأدوات"],
+  en:["Home","DNS","MTU","Speed","More"]
+};
+const tileSubs={
+  ar:{dns:"أسرع خادم استجابة",mtu:"حجم الحزمة الأمثل",packet:"استقرار الاتصال",speed:"قياس التحميل والرفع",devices:"كشف المتصلين",wifi:"قوة الإشارة والتردد",chwidth:"اختيار عرض القناة الأنسب",channel:"اكتشاف أقل القنوات ازدحاماً",report:"تصدير ومشاركة",history:"نتائجك السابقة",settings:"اللغة والمظهر"},
+  en:{dns:"Fastest resolver",mtu:"Optimal packet size",packet:"Stability & jitter",speed:"Download & upload",devices:"Local LAN scan",wifi:"Signal & frequency",chwidth:"Find the most suitable channel width",channel:"Find the least congested channel",report:"Export & share",history:"Past benchmarks",settings:"Language & theme"}
+};
+
+const svgIcons={
+  dns:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+  mtu:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>`,
+  packet:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+  speed:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
+  devices:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+  wifi:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`,
+  chwidth:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V9M9 20V4M15 20v-7M21 20V7"/><path d="M1 20h22"/></svg>`,
+  channel:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 2v2M22 12h-2M12 22v-2M2 12h2"/></svg>`,
+  report:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+  history:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  settings:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+};
+
+const dict={
+ar:{tagline:"تحليل الشبكة والإنترنت",welcome:"كل ما تحتاجه لفحص شبكتك",desc:"أدوات عملية لتحليل DNS وMTU والسرعة واستقرار الاتصال وإشارة Wi-Fi.",quickTitle:"ملخص الشبكة",dnsTitle:"محلل DNS",dnsDesc:"اختبار استعلام DNS حقيقي عبر UDP/53 إلى example.com.",runAll:"اختبار جميع الخوادم",currentDns:"خادم DNS الحالي",currentDnsHint:"إضافة DNS المستخدم حالياً إلى الفحص",locationWarning:"تنبيه: هذه الخدمة لا تعمل دون تشغيل خدمة الموقع في الهاتف. يرجى تفعيل الموقع.",stop:"إيقاف",servers:"الخوادم",tested:"تم اختبارها",best:"أفضل استجابة",manual:"إضافة DNS يدوي",manualAdd:"إضافة يدوي",dnsChanger:"مغيّر DNS للنظام",chooseDns:"اختر خادم DNS للاتصال",pickDnsHint:"اختر خادم DNS من النتائج بالأسفل للاتصال به مباشرة.",connect:"اتصال",disconnect:"قطع الاتصال",vpnDisconnected:"غير متصل",vpnConnecting:"جارٍ تغيير خادم DNS...",vpnConnected:"تم تعيين DNS للنظام",vpnError:"تعذر تغيير إعداد DNS",add:"إضافة",ranking:"نتائج الخوادم",dnsNote:"الاختبار يقيس زمن استجابة استعلام DNS. في نسخة Windows يتم تغيير DNS على محول الشبكة النشط (IPv4) ولا يتم إنشاء نفق VPN مشفّر.",mtuTitle:"مختبر MTU",start:"ابدأ الاختبار",mtuNote:"أفضل قيمة لمسار الاتصال إلى المضيف المختار؛ لا يغيّر التطبيق إعداد الراوتر. يستخدم الاختبار حزم ICMP مع منع التجزئة.",packetTitle:"اختبار فقدان الحزم",speedTitle:"اختبار سرعة الإنترنت",speedNote:"يتطلب الاختبار اتصالاً بخدمة قياس خارجية ونقل بيانات فعلية.",refresh:"تحديث المعلومات",packetCountLabel:"عدد الحزم في الاختبار",devicesTitle:"الأجهزة المتصلة",scan:"فحص الشبكة المحلية",wifiTitle:"تحليل إشارة Wi-Fi",widthTitle:"محلل عرض القناة (Channel Width)",widthDesc:"يفحص تردد الشبكة وقوة الإشارة وسرعة الربط وازدحام الجيران لتقدير عرض القناة المناسب.",analyzeSpectrum:"فحص الطيف وتحليل عرض القناة",widthCompare:"مقارنة عروض القناة",widthCaveat:"التوصية تقديرية من نتائج المسح المتاحة، والدعم النهائي يعتمد على الراوتر والمنطقة التنظيمية.",channelTitle:"مستشار أفضل قناة Wi-Fi",channelDesc:"يقارن القنوات المتاحة بحسب قوة الشبكات المجاورة والتداخل المتوقع.",scanChannels:"مسح الشبكات واختيار أفضل قناة",channelMap:"خريطة ازدحام القنوات",channelCaveat:"التوصية لا تغيّر إعداد الراوتر تلقائياً؛ اضبط القناة يدوياً من لوحة تحكم الراوتر.",reportTitle:"تقرير الشبكة",makeReport:"إنشاء التقرير",share:"مشاركة التقرير",historyTitle:"سجل الاختبارات",clear:"مسح السجل",settingsTitle:"الإعدادات",settingsDesc:"اللغة والمظهر محفوظان على الجهاز.",customEmpty:"لا توجد خوادم يدوية بعد.",added:"تمت الإضافة",badIP:"عنوان IP غير صالح",name:"اسم",delete:"حذف",noData:"لا توجد نتائج بعد.",working:"جارٍ الاختبار...",saved:"تم حفظ النتيجة في السجل."},
+en:{tagline:"Network & Internet Analysis",welcome:"Everything you need to test your network",desc:"Practical tools for DNS, MTU, speed, connection stability and Wi-Fi signal analysis.",quickTitle:"Network overview",dnsTitle:"DNS Analyzer",dnsDesc:"Real DNS query test over UDP/53 to example.com.",runAll:"Test all DNS servers",currentDns:"Current DNS",currentDnsHint:"Include the DNS currently used by your network",locationWarning:"Warning: This feature requires Location services to be enabled on your phone.",stop:"Stop",servers:"Servers",tested:"Tested",best:"Best response",manual:"Add custom DNS",manualAdd:"Add manually",dnsChanger:"System DNS Changer",chooseDns:"Choose a DNS server",pickDnsHint:"Tap a DNS server in the results below to connect to it directly.",connect:"Connect",disconnect:"Disconnect",vpnDisconnected:"Disconnected",vpnConnecting:"Changing DNS server...",vpnConnected:"System DNS configured",vpnError:"Could not change DNS settings",add:"Add",ranking:"Server results",dnsNote:"Measures DNS query response time. On Windows, this changes the active network adapter DNS (IPv4); it does not create an encrypted VPN tunnel.",mtuTitle:"MTU Analyzer",start:"Start test",mtuNote:"Best value for the route to the selected host; router settings are not changed. The test uses ICMP packets with the Do Not Fragment flag.",packetTitle:"Packet Loss Test",speedTitle:"Internet Speed Test",speedNote:"Requires an external measurement service and real data transfer.",refresh:"Refresh information",packetCountLabel:"Packets per test",devicesTitle:"Connected Devices",scan:"Scan local network",wifiTitle:"Wi-Fi Signal Analyzer",widthTitle:"Channel Width Analyzer",widthDesc:"Analyze band, signal, link speed and nearby network congestion to estimate a suitable width.",analyzeSpectrum:"Scan spectrum & analyze width",widthCompare:"Channel width comparison",widthCaveat:"This is an estimate from visible scan results. Actual support depends on your router and regulatory domain.",channelTitle:"Best Wi-Fi Channel Advisor",channelDesc:"Compare available channels by neighboring signal strength and estimated interference.",scanChannels:"Scan networks & find best channel",channelMap:"Channel congestion map",channelCaveat:"This recommendation does not change router settings. Apply it manually in your router control panel.",reportTitle:"Network Report",makeReport:"Generate report",share:"Share report",historyTitle:"Test History",clear:"Clear history",settingsTitle:"Settings",settingsDesc:"Language and theme are saved on this device.",customEmpty:"No custom DNS servers yet.",added:"Added",badIP:"Invalid IP address",name:"Name",delete:"Delete",noData:"No results yet.",working:"Testing...",saved:"Result saved to history."}
+};
+
+let lang=localStorage.lang||"ar",theme=localStorage.theme||"dark",activeSection="home";
+function t(k){return dict[lang][k]||k}
+
+function applyPrefs(){
+  document.body.classList.toggle("light",theme==="light");
+  if($("currentDnsTitle"))$("currentDnsTitle").textContent=t("currentDns");
+  if($("currentDnsHint"))$("currentDnsHint").textContent=t("currentDnsHint");
+  if($("channelLocationWarning"))$("channelLocationWarning").textContent=t("locationWarning");
+  const metaTheme=document.querySelector('meta[name="theme-color"]');
+  if(metaTheme) metaTheme.setAttribute("content",theme==="light"?"#e9f1fb":"#050b16");
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  $("langBtn").textContent=lang==="ar"?"EN":"عربي";
+  $("themeBtn").textContent=theme==="dark"?"☀":"☾";
+  $("tagline").textContent=t("tagline");
+  $("welcome").textContent=t("welcome");
+  $("desc").textContent=t("desc");
+  $("quickTitle").textContent=t("quickTitle");
+  document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+  document.querySelectorAll("[data-dock]").forEach(e=>{
+    const idx=parseInt(e.dataset.dock,10);
+    e.textContent=dockLabels[lang][idx];
+  });
+  renderNav();
+  renderTiles();
+  renderMoreSheet();
+  renderCustom();
+  updateQuickOverview();
+}
+
+function toggleLang(){lang=lang==="ar"?"en":"ar";localStorage.lang=lang;applyPrefs()}
+function toggleTheme(){theme=theme==="dark"?"light":"dark";localStorage.theme=theme;applyPrefs()}
+
+function show(id){
+  if(!keys.includes(id))id="home";
+  activeSection=id;
+  toggleMoreSheet(false);
+  keys.forEach(k=>$(k).classList.toggle("active",k===id));
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("btn",b.dataset.page===id));
+  syncDockToSection(id);
+  renderMoreSheet();
+  if(id==="history")renderHistory();
+  if(id==="wifi")loadWifi();
+  if(id==="channel" && window.AndroidBridge && AndroidBridge.checkLocationServices)AndroidBridge.checkLocationServices();
+}
+
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeSection==="channel"&&window.AndroidBridge&&AndroidBridge.checkLocationServices)AndroidBridge.checkLocationServices()});
+function goHome(){show("home");}
+
+function renderNav(){
+  $("nav").innerHTML=keys.map((k,i)=>`<button class="smallbtn" data-page="${k}" onclick="show('${k}')">${labels[lang][i]}</button>`).join("");
+}
+
+function renderTiles(){
+  let names=labels[lang];
+  $("tiles").innerHTML=keys.slice(1).map((k,i)=>`
+    <button class="tile" onclick="show('${k}')">
+      <div class="tile-icon">${svgIcons[k]||""}</div>
+      <div>
+        <b>${names[i+1]}</b>
+        <small>${tileSubs[lang][k]||""}</small>
+      </div>
+    </button>
+  `).join("");
+}
+
+function renderMoreSheet(){
+  const moreKeys=["packet","devices","wifi","chwidth","channel","report","history","settings"];
+  $("sheetGrid").innerHTML=moreKeys.map(k=>{
+    const idx=keys.indexOf(k);
+    const isAct=activeSection===k?"active":"";
+    return `<button class="sheet-btn ${isAct}" onclick="show('${k}')">${svgIcons[k]||""}<span>${labels[lang][idx]}</span></button>`;
+  }).join("");
+}
+
+function toggleMoreSheet(open){
+  $("sheetBackdrop").classList.toggle("open",open);
+  $("moreSheet").classList.toggle("open",open);
+  if(open) syncDockIndex(4);
+  else syncDockToSection(activeSection);
+}
+
+/* Liquid Glass Dock Physics & Scrubbing (Tap + Drag Differentiated) */
+const dockTabs=["home","dns","mtu","speed","more"];
+let currentDockIdx=0;
+
+function syncDockToSection(sec){
+  const idx=dockTabs.indexOf(sec);
+  syncDockIndex(idx>=0?idx:4);
+}
+
+function syncDockIndex(idx,stretchScale=1){
+  currentDockIdx=idx;
+  const pill=$("liquidPill");
+  const items=document.querySelectorAll(".dock-item");
+  items.forEach((el,i)=>el.classList.toggle("active",i===idx));
+  if(pill){
+    pill.style.transform=`translateX(${idx*100}%) scaleX(${stretchScale})`;
+  }
+}
+
+(function initLiquidDock(){
+  const dock=$("liquidDock");
+  const pill=$("liquidPill");
+  if(!dock||!pill)return;
+  let pointerDown=false,isDragging=false,startX=0,lastX=0;
+
+  function getPos(clientX){
+    const rect=dock.getBoundingClientRect();
+    const innerW=rect.width-12;
+    const x=Math.max(0,Math.min(innerW,clientX-rect.left-6));
+    const slotW=innerW/5;
+    const rawIdx=x/slotW;
+    const clampedIdx=Math.max(0,Math.min(4,rawIdx-0.5));
+    const nearest=Math.max(0,Math.min(4,Math.floor(rawIdx)));
+    return {clampedIdx,nearest};
+  }
+
+  dock.addEventListener("pointerdown",e=>{
+    pointerDown=true;
+    isDragging=false;
+    startX=e.clientX;
+    lastX=e.clientX;
+  });
+
+  dock.addEventListener("pointermove",e=>{
+    if(!pointerDown)return;
+    const totalDx=Math.abs(e.clientX-startX);
+    if(!isDragging && totalDx>8){
+      isDragging=true;
+      dock.classList.add("dragging");
+      try{dock.setPointerCapture(e.pointerId);}catch(_){}
+    }
+    if(!isDragging)return;
+    const vx=Math.abs(e.clientX-lastX);
+    lastX=e.clientX;
+    const stretch=Math.min(1.24,1+vx*0.008);
+    const {clampedIdx,nearest}=getPos(e.clientX);
+    pill.style.transform=`translateX(${clampedIdx*100}%) scaleX(${stretch})`;
+    document.querySelectorAll(".dock-item").forEach((el,i)=>el.classList.toggle("active",i===nearest));
+  });
+
+  function endDrag(e){
+    if(!pointerDown)return;
+    pointerDown=false;
+    if(isDragging){
+      isDragging=false;
+      dock.classList.remove("dragging");
+      const {nearest}=getPos(e.clientX);
+      const target=dockTabs[nearest];
+      if(target==="more") toggleMoreSheet(true);
+      else show(target);
+    }
+  }
+
+  dock.addEventListener("pointerup",endDrag);
+  dock.addEventListener("pointercancel",endDrag);
+})();
+
+/* Specular Glint Tracking on Glass Cards */
+document.addEventListener("pointermove",e=>{
+  const card=e.target.closest(".lg-surface");
+  if(!card)return;
+  const r=card.getBoundingClientRect();
+  card.style.setProperty("--mx",(e.clientX-r.left)+"px");
+  card.style.setProperty("--my",(e.clientY-r.top)+"px");
+},{passive:true});
+
+function updateQuickOverview(){
+  if(!history.length)return;
+  const latest=history.slice(0,3).map(h=>`<div class="result" style="margin:5px 0;padding:9px 11px"><span><b>${h.type}</b><br><small>${h.date}</small></span><span class="good" style="font-weight:700">${h.detail}</span></div>`).join("");
+  $("quick").innerHTML=latest;
+}
+
+/* Core Network Logic (Preserved 100%) */
+function allServers(){
+  let a=[];
+  if(currentDnsEnabled && validIP(currentDnsIp))a.push({ip:currentDnsIp,name:lang==="ar"?"خادم DNS الحالي":"Current DNS",currentDns:true});
+  turkish.forEach(ip=>a.push({ip,name:"Turkey"}));
+  globalDns.forEach(x=>a.push({name:x[0],ip:x[1]}));
+  custom.forEach(x=>a.push({...x,custom:true}));
+  let seen=new Set();
+  return a.filter(x=>{if(seen.has(x.ip))return false;seen.add(x.ip);return true});
+}
+
+function toggleCurrentDns(enabled){
+  currentDnsEnabled=!!enabled;localStorage.currentDnsEnabled=enabled?"1":"0";
+  if(!enabled){renderDnsChoices();renderDNS();$("dnsCount").textContent=allServers().length;return;}
+  if(window.AndroidBridge&&AndroidBridge.getCurrentDns)AndroidBridge.getCurrentDns();
+  else{currentDnsEnabled=false;localStorage.currentDnsEnabled="0";$("currentDnsSwitch").checked=false;alert(lang==="ar"?"تعذر قراءة خادم DNS الحالي في هذه النسخة.":"Could not read the current DNS on this build.");}
+}
+window.currentDnsCb=(ip)=>{
+  if(!validIP(String(ip||""))){currentDnsEnabled=false;localStorage.currentDnsEnabled="0";$("currentDnsSwitch").checked=false;alert(lang==="ar"?"لم يتمكن الهاتف من تحديد خادم DNS الحالي.":"The phone could not determine the current DNS server.");}
+  else currentDnsIp=String(ip);
+  renderDnsChoices();renderDNS();$("dnsCount").textContent=allServers().length;
+};
+window.locationServicesCb=(enabled)=>{
+  const warning=$("channelLocationWarning");if(!warning)return;
+  warning.hidden=!!enabled;warning.textContent=t("locationWarning");
+};
+function validIP(ip){return /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(ip)}
+
+function addDNS(){
+  let ip=$("dnsIp").value.trim(),name=$("dnsName").value.trim();
+  if(!validIP(ip)){alert(t("badIP"));return}
+  if(allServers().some(x=>x.ip===ip)){alert("DNS already exists");return}
+  custom.push({ip,name:name||"Custom DNS"});
+  localStorage.customDns=JSON.stringify(custom);
+  $("dnsIp").value="";$("dnsName").value="";
+  renderCustom();
+  renderDnsChoices();
+  closeDnsModal();
+  $("dnsCount").textContent=allServers().length;
+}
+
+function delDNS(ip){
+  custom=custom.filter(x=>x.ip!==ip);
+  localStorage.customDns=JSON.stringify(custom);
+  renderCustom();
+  renderDnsChoices();
+  renderDNS();
+  $("dnsCount").textContent=allServers().length;
+}
+
+function renderCustom(){
+  $("customDns").innerHTML=custom.length?custom.map(x=>`<div class="result"><span><b>${x.name||"Custom DNS"}</b> · ${x.ip}</span><button class="smallbtn" onclick="delDNS('${x.ip}')">${t("delete")}</button></div>`).join(""):`<p class="muted" style="margin:0">${t("customEmpty")}</p>`;
+}
+
+function openDnsModal(){$("dnsManualModal").classList.add("open");}
+function closeDnsModal(){$("dnsManualModal").classList.remove("open");}
+function renderDnsChoices(){
+  const list=allServers();
+  const previous=localStorage.selectedDns||"1.1.1.1";
+  if(!list.some(x=>x.ip===previous) && list.length)localStorage.selectedDns=list[0].ip;
+}
+function saveDnsSelection(ip){localStorage.selectedDns=ip;}
+function paintDnsVpn(connected,ip){
+  const btn=$("dnsVpnButton"),action=$("dnsVpnAction"),caption=$("dnsVpnCaption"),state=$("dnsVpnState");
+  if(!btn)return;
+  btn.classList.toggle("connected",!!connected);
+  btn.classList.toggle("disconnected",!connected);
+  action.textContent=connected?(lang==="ar"?"قطع الاتصال":"Disconnect"):(lang==="ar"?"اتصال بخادم DNS":"Connect to DNS");
+  caption.textContent=connected?ip:(lang==="ar"?"اضغط للاتصال بالخادم المحدد من النتائج بالأسفل":"Tap to connect to the server selected in the results below");
+  btn.setAttribute("aria-label",action.textContent);
+  state.textContent=connected?t("vpnConnected")+" · "+ip:t("vpnDisconnected");
+  btn.dataset.connected=connected?"1":"0";
+}
+function toggleDnsVpn(){
+  const connected=$("dnsVpnButton").dataset.connected==="1";
+  if(connected){AndroidBridge.stopDnsVpn();paintDnsVpn(false,"");return;}
+  const ip=localStorage.selectedDns||"";
+  if(!validIP(ip)){alert(t("badIP"));return;}
+  localStorage.selectedDns=ip;$("dnsVpnState").textContent=t("vpnConnecting");
+  AndroidBridge.requestDnsVpn(ip);
+}
+function selectDnsForVpn(ip){
+  if(!validIP(ip))return;
+  saveDnsSelection(ip);
+  renderDNS();
+  $("dnsVpnState").textContent=t("vpnConnecting")+" · "+ip;
+  AndroidBridge.requestDnsVpn(ip);
+}
+
+window.dnsVpnStateCb=(connected,ip,error)=>{
+  if(error){$("dnsVpnState").textContent=t("vpnError")+": "+error;paintDnsVpn(false,"");return;}
+  paintDnsVpn(!!connected,ip||"");
+};
+
+function renderDNS(){
+  let q=$("dnsSearch").value.toLowerCase();
+  let arr=allServers().filter(x=>(x.ip+" "+x.name).toLowerCase().includes(q)).sort((a,b)=>{
+    const x=results[a.ip],y=results[b.ip];
+    const rank=r=>!r?1:(r.ms<0?2:0);
+    const d=rank(x)-rank(y);
+    if(d)return d;
+    if(x&&y&&x.ms>=0&&y.ms>=0)return x.ms-y.ms;
+    return 0;
+  });
+  $("dnsResults").innerHTML=arr.map(x=>{
+    let r=results[x.ip];
+    const selected=localStorage.selectedDns===x.ip;
+    const connected=$("dnsVpnButton")?.dataset.connected==="1" && selected;
+    return `<div class="result dns-result ${selected?"selected":""} ${x.currentDns?"current-dns-result":""}" role="button" tabindex="0" onclick="selectDnsForVpn('${x.ip}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDnsForVpn('${x.ip}')}" title="${lang==="ar"?"اضغط للاتصال بهذا الخادم":"Tap to connect to this server"}"><span><b>${x.currentDns?(lang==="ar"?"خادم DNS الحالي":"Current DNS"):(x.name||"DNS")}</b>${x.currentDns?`<small class="current-label">${lang==="ar"?"خادمك الحالي":"CURRENT DNS"}</small>`:""}<br><small>${x.ip}</small></span><span style="display:flex;align-items:center;gap:10px"><b class="${!r?"":r.ms<0?"bad":"good"}">${!r?"—":r.ms<0?"Timeout":r.ms+" ms"}</b>${selected?`<small class="dns-pick">${connected?(lang==="ar"?"متصل":"CONNECTED"):(lang==="ar"?"محدد · اضغط للاتصال":"SELECTED · TAP TO CONNECT")}</small>`:""}</span></div>`;
+  }).join("");
+  let good=allServers().filter(x=>results[x.ip]?.ms>=0).sort((a,b)=>results[a.ip].ms-results[b.ip].ms);
+  $("dnsPair").innerHTML=good.length>=2?`<b>Primary:</b> ${good[0].ip} (${results[good[0].ip].ms} ms)<br><b>Secondary:</b> ${good[1].ip} (${results[good[1].ip].ms} ms)`:"";
+}
+
+function runDNS(){
+  if(busy)return;
+  busy=true;stopFlag=false;results={};
+  let a=allServers();
+  $("dnsCount").textContent=a.length;
+  $("dnsDone").textContent="0";
+  $("dnsBest").textContent="—";
+  $("dnsBar").style.width="0%";
+  let done=0,idx=0,workers=Math.min(10,a.length);
+  function next(){
+    if(stopFlag){busy=false;return}
+    if(idx>=a.length){if(done>=a.length)busy=false;return}
+    let x=a[idx++];
+    AndroidBridge.testDns(x.ip);
+    window.dnsCb=(ip,ms)=>{
+      results[ip]={ms};
+      done++;
+      $("dnsDone").textContent=done;
+      let good=Object.values(results).filter(r=>r.ms>=0).map(r=>r.ms);
+      $("dnsBest").textContent=good.length?Math.min(...good)+" ms":"—";
+      $("dnsBar").style.width=(done/a.length*100)+"%";
+      renderDNS();
+      if(done===a.length){
+        busy=false;
+        save("DNS",`Tested ${done}; best ${$("dnsBest").textContent}`);
+      }else next();
+    };
+  }
+  for(let i=0;i<workers;i++)next();
+}
+
+function stopTests(){stopFlag=true;busy=false}
+
+function save(type,detail){
+  history.unshift({date:new Date().toLocaleString(),type,detail});
+  history=history.slice(0,100);
+  localStorage.history=JSON.stringify(history);
+  updateQuickOverview();
+}
+
+function renderHistory(){
+  $("historyList").innerHTML=history.length?history.map(x=>`<div class="result"><span><b>${x.type}</b><br><small>${x.date}</small></span><span>${x.detail}</span></div>`).join(""):`<p class="muted" style="margin:0">${t("noData")}</p>`;
+}
+
+function clearHistory(){history=[];localStorage.history="[]";renderHistory();$("quick").textContent=lang==="ar"?"ابدأ أحد الاختبارات للحصول على نتائج شبكتك.":"Run any test to see your network summary."}
+
+function runMTU(){
+  let host=$("mtuHost").value.trim()||"8.8.8.8";
+  $("mtuResult").textContent=t("working");
+  $("mtuRows").innerHTML="";
+  AndroidBridge.testMtu(host);
+}
+
+window.mtuCb=(host,rows,best)=>{
+  let html=rows.map(r=>`<div class="result"><span><b>MTU ${r.mtu}</b></span><span class="${r.loss===0?"good":"warn"}">${r.min} / ${r.avg} / ${r.max} ms · loss ${r.loss}%</span></div>`).join("");
+  $("mtuRows").innerHTML=html;
+  $("mtuResult").innerHTML=`<div class="pair-box" style="direction:${lang==="ar"?"rtl":"ltr"};text-align:${lang==="ar"?"right":"left"}"><b>${lang==="ar"?"أفضل MTU (أكبر قيمة بفقدان 0%)":"Best MTU (largest tested value with 0% loss)"}: ${best||"—"}</b><br>${host}</div>`;
+  save("MTU",`Host ${host}; best ${best}`);
+};
+
+function runPacket(){
+  let host=$("packetHost").value.trim()||"1.1.1.1";
+  $("packetResult").textContent=t("working");
+  AndroidBridge.packetLoss(host,parseInt($("packetCount").value,10)||20);
+}
+
+window.packetCb=(host,sent,received,lost,min,avg,max)=>{
+  let loss=sent?((lost/sent)*100).toFixed(1):"—";
+  $("packetResult").innerHTML=`<div class="statgrid"><div class="stat"><strong>${loss}%</strong><small>Packet Loss</small></div><div class="stat"><strong>${avg} ms</strong><small>Average Ping</small></div><div class="stat"><strong>${received}/${sent}</strong><small>Received</small></div></div><p class="note" style="text-align:center">Min ${min} ms · Max ${max} ms · Lost ${lost}</p>`;
+  save("Packet Loss",`${host}: ${loss}% loss, avg ${avg} ms`);
+};
+
+function runSpeed(){$("speedInfo").textContent=t("working");AndroidBridge.speedTest()}
+window.speedCb=(down,up,msg)=>{
+  $("download").textContent=down??"—";
+  $("upload").textContent=up??"—";
+  $("speedInfo").textContent=msg;
+  save("Speed",`Down ${down}; Up ${up}`);
+};
+
+function scanDevices(){$("devicesInfo").textContent=t("working");AndroidBridge.scanDevices()}
+window.devicesCb=(data)=>{
+  $("devicesInfo").innerHTML=data.length?data.map(x=>`<div class="result"><span><b>${x.ip}</b></span><span class="good">${x.name||"Device"}</span></div>`).join(""):"No responding devices found.";
+  save("Devices",`${data.length} devices responded`);
+};
+
+function loadWifi(){AndroidBridge.wifiInfo()}
+window.wifiCb=(wifi)=>{
+  const rssi=Number(wifi.rssi);
+  const quality=rssi>=-55?(lang==="ar"?"ممتازة":"Excellent"):rssi>=-70?(lang==="ar"?"جيدة":"Good"):(lang==="ar"?"ضعيفة":"Weak");
+  const qClass=rssi>=-55?"good":rssi>=-70?"warn":"bad";
+  $("wifiInfo").innerHTML=`
+    <div class="statgrid" style="margin-bottom:10px">
+      <div class="stat"><strong>${wifi.rssi} dBm</strong><small class="${qClass}">${quality}</small></div>
+      <div class="stat"><strong>${wifi.frequency} MHz</strong><small>Frequency</small></div>
+      <div class="stat"><strong>${wifi.linkSpeed} Mbps</strong><small>Link Speed</small></div>
+    </div>
+    <div class="result"><span><b>SSID</b></span><span>${wifi.ssid}</span></div>
+    <div class="result"><span><b>BSSID</b></span><span>${wifi.bssid}</span></div>
+  `;
+};
+
+
+function bandOf(freq){return freq>=5925?"6 GHz":freq>=4900?"5 GHz":freq>=2400?"2.4 GHz":"Unknown"}
+function channelOf(freq){if(freq>=5925)return Math.round((freq-5950)/5);if(freq>=4900)return Math.round((freq-5000)/5);if(freq===2484)return 14;if(freq>=2412&&freq<=2472)return Math.round((freq-2407)/5);return 0}
+function overlapFactor(a,b,width){const distance=Math.abs(a-b);const half=Math.max(2,width/10);return Math.max(0,1-distance/(half+1))}
+function normalizeNetworks(raw){return (raw||[]).map(n=>({ssid:n.ssid||"Hidden network",bssid:n.bssid||"",frequency:Number(n.frequency)||0,rssi:Number(n.level??n.rssi??-100),width:Number(n.channelWidth)||0,channel:channelOf(Number(n.frequency)||0),band:bandOf(Number(n.frequency)||0)})).filter(n=>n.frequency&&n.channel>0)}
+function drawBars(el,items,labelKey,valueKey,maxVal){if(!items.length){el.innerHTML=`<div class="note">${lang==='ar'?'لا توجد قنوات لعرضها.':'No channels to display.'}</div>`;return}const w=640,h=210,left=30,right=12,top=16,bottom=42,plotH=h-top-bottom,slot=(w-left-right)/items.length,bw=Math.min(34,slot*.62);let bars=items.map((x,i)=>{let v=Math.max(0,Math.min(maxVal,Number(x[valueKey])||0));let bh=Math.max(3,v/maxVal*plotH);let xx=left+i*slot+(slot-bw)/2,yy=top+plotH-bh;return `<rect x="${xx}" y="${yy}" width="${bw}" height="${bh}" rx="5" fill="${valueKey==='interference'?(v>=50?'#fb7185':v>=20?'#fbbf24':'#34d399'):(v<50?'#fb7185':v<75?'#fbbf24':'#34d399')}" opacity=".9"><title>${x[labelKey]}: ${Math.round(v)}%</title></rect><text x="${xx+bw/2}" y="${h-13}" text-anchor="middle" fill="currentColor" font-size="10">${x[labelKey]}</text>`}).join('');el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Estimated channel interference percentage chart"><line x1="${left}" y1="${top+plotH}" x2="${w-right}" y2="${top+plotH}" stroke="currentColor" opacity=".25"/>${[0,25,50,75,100].map(v=>`<line x1="${left}" y1="${top+plotH-v/100*plotH}" x2="${w-right}" y2="${top+plotH-v/100*plotH}" stroke="currentColor" opacity=".10"/>`).join('')}${bars}</svg>`}
+function channelCenterMHz(band,channel){if(band==='2.4 GHz')return channel===14?2484:2407+channel*5;if(band==='5 GHz')return 5000+channel*5;if(band==='6 GHz')return 5950+channel*5;return 0}
+function scanWidthMHz(widthCode){return ({0:20,1:40,2:80,3:160,4:160})[Number(widthCode)]||20}
+function channelInterference(candidate,networks){
+  let load=0;
+  for(const n of networks){
+    if(n.band!==candidate.band)continue;
+    const distance=Math.abs(Number(n.channel)-Number(candidate.channel));
+    const radius=candidate.band==='2.4 GHz'?6.5:4.5+Math.max(0,(scanWidthMHz(n.width)-20)/20);
+    const overlap=Math.max(0,1-distance/radius);
+    if(overlap<=0)continue;
+    const signal=Math.max(0,Math.min(1,(Number(n.rssi)+100)/60));
+    const widthFactor=Math.min(1.8,Math.max(1,scanWidthMHz(n.width)/20));
+    load+=signal*overlap*28*widthFactor;
+  }
+  return Math.min(100,load);
+}
+function scoreChannel(candidate,networks){return channelInterference(candidate,networks)}
+function channelCandidates(band){
+  if(band==='2.4 GHz')return [1,6,11].map(channel=>({channel,band}));
+  // Restrict the 5 GHz recommendation list to channels 36–48 as requested.
+  if(band==='5 GHz')return [36,40,44,48].map(channel=>({channel,band}));
+  if(band==='6 GHz')return Array.from({length:59},(_,i)=>1+i*4).map(channel=>({channel,band}));
+  return [];
+}
+function runSpectrumAnalysis(){if(!window.AndroidBridge||!AndroidBridge.scanWifiSpectrum){$('widthStatus').textContent=lang==='ar'?'ميزة المسح غير متاحة في نسخة Android الحالية.':'Wi-Fi scanning is unavailable in this Android build.';return}$('widthStatus').textContent=t('working');AndroidBridge.scanWifiSpectrum()}
+function runChannelAnalysis(){if(!window.AndroidBridge||!AndroidBridge.scanWifiSpectrum){$('channelStatus').textContent=lang==='ar'?'ميزة المسح غير متاحة في نسخة Android الحالية.':'Wi-Fi scanning is unavailable in this Android build.';return}$('channelStatus').textContent=t('working');AndroidBridge.scanWifiSpectrum()}
+window.spectrumCb=(payload)=>{
+  let nets=normalizeNetworks(payload.networks||[]),wifi=payload.current||{};
+  const freq=Number(wifi.frequency)||0,band=bandOf(freq),channel=channelOf(freq),rssi=Number(wifi.rssi??-100),link=Number(wifi.linkSpeed)||0;
+  nets=nets.filter(n=>!wifi.bssid||n.bssid.toLowerCase()!==String(wifi.bssid).toLowerCase());
+  const scan={status:payload.scanStatus||'unknown',count:Number(payload.scanCount??nets.length),fresh:!!payload.freshResults,message:payload.scanMessage||''};
+  window.lastSpectrum={nets,wifi,scan};
+  renderWidthAnalysis(nets,{band,channel,rssi,link,frequency:freq},scan);
+  renderChannelAnalysis(nets,{band,channel,rssi,link,frequency:freq},scan);
+};
+function scanStatusText(scan){
+  const ar=lang==='ar';
+  const messages={
+    permission_denied:ar?'صلاحية الموقع الدقيقة غير ممنوحة. امنح التطبيق صلاحية الموقع أثناء الاستخدام.':'Precise location permission is not granted. Allow location while using the app.',
+    change_wifi_permission_missing:ar?'صلاحية تغيير حالة Wi-Fi غير موجودة في AndroidManifest. أضف CHANGE_WIFI_STATE ثم أعد البناء.':'CHANGE_WIFI_STATE is missing from AndroidManifest.xml. Add it and rebuild.',
+    wifi_disabled:ar?'الـ Wi-Fi مغلق على الهاتف. شغّله ثم أعد الفحص.':'Wi-Fi is disabled. Turn it on and scan again.',
+    wifi_service_unavailable:ar?'خدمة Wi-Fi غير متاحة على هذا الجهاز.':'Android Wi-Fi service is unavailable on this device.',
+    location_services_disabled:ar?'خدمات الموقع معطلة. فعّل الموقع من إعدادات الهاتف ثم أعد الفحص.':'Location services are off. Turn on Location in Android settings and scan again.',
+    scan_rejected_or_throttled:ar?'رفض Android بدء الفحص؛ قد يكون السبب تقييد عدد عمليات المسح. النتائج المعروضة قد تكون مخزنة.':'Android rejected the scan, possibly due to scan throttling. Displayed results may be cached.',
+    scan_not_updated:ar?'لم يؤكد Android وصول نتائج فحص جديدة. قد تكون النتائج قديمة أو مخزنة.':'Android did not confirm fresh scan results. Results may be stale or cached.',
+    permission_or_system_restriction:ar?'منع Android قراءة نتائج Wi-Fi بسبب الصلاحيات أو قيود النظام.':'Android blocked Wi-Fi scan results because of permissions or system restrictions.',
+    scan_interrupted:ar?'تم إيقاف الفحص قبل اكتماله.':'The scan was interrupted before completion.',
+    scan_error:ar?'حدث خطأ أثناء فحص شبكات Wi-Fi.':'An error occurred while scanning Wi-Fi networks.',
+    fresh_results:ar?'تم استلام نتائج فحص حديثة من Android.':'Fresh scan results received from Android.'
+  };
+  return messages[scan.status]|| (ar?'حالة المسح غير معروفة.':'Scan status is unknown.');
+}
+function estimateWidthLoad(nets,cur,width){
+  const center=Number(cur.frequency)||channelCenterMHz(cur.band,cur.channel);
+  let load=0;
+  for(const n of nets){
+    if(n.band!==cur.band)continue;
+    const otherWidth=scanWidthMHz(n.width);
+    const overlap=Math.max(0,Math.min(center+width/2,n.frequency+otherWidth/2)-Math.max(center-width/2,n.frequency-otherWidth/2));
+    if(!overlap)continue;
+    const signal=Math.max(0,Math.min(1,(n.rssi+100)/60));
+    load+=signal*(overlap/Math.min(width,otherWidth))*55;
+  }
+  return Math.min(100,load);
+}
+function preferredWidthFromLink(cur){
+  const rate=Number(cur.link)||0;
+  if(cur.band==='2.4 GHz')return rate>=180?40:20;
+  if(rate>=600)return 160;
+  if(rate>=250)return 80;
+  if(rate>=120)return 40;
+  return 20;
+}
+function renderWidthAnalysis(nets,cur,scan={}){
+  const bandNets=nets.filter(n=>n.band===cur.band);
+  const options=cur.band==='2.4 GHz'?[20,40]:cur.band==='5 GHz'||cur.band==='6 GHz'?[20,40,80,160]:[];
+  const target=preferredWidthFromLink(cur);
+  const rows=options.map(width=>{
+    const congestion=estimateWidthLoad(bandNets,cur,width);
+    const mismatch=Math.abs(width-target)/160*14;
+    const coexistence=cur.band==='2.4 GHz'&&width===40?12:0;
+    const score=Math.max(0,Math.min(100,Math.round(100-congestion*.72-mismatch-coexistence)));
+    return {width,congestion:Math.round(congestion),score};
+  }).sort((a,b)=>b.score-a.score);
+  const best=rows[0];
+  const hasSameBand=bandNets.length>0;
+  $('widthStatus').textContent=(lang==='ar'?`النطاق: ${cur.band} · القناة الحالية: ${cur.channel||'—'} · الشبكات المجاورة في النطاق: ${bandNets.length} · إجمالي نتائج Android: ${scan.count||0}`:`Band: ${cur.band} · Current channel: ${cur.channel||'—'} · Nearby networks in band: ${bandNets.length} · Total Android results: ${scan.count||0}`)+`\n${scanStatusText(scan)}`;
+  $('widthRecommendation').innerHTML=best?`<div class="recommend-card"><div>${lang==='ar'?'العرض الأنسب تقديرياً':'Estimated suitable channel width'}</div><strong>${best.width} MHz</strong><div>${lang==='ar'?'مؤشر الملاءمة':'Suitability score'}: ${best.score}/100</div><small>${hasSameBand?(lang==='ar'?'احتُسب التداخل من الشبكات المرصودة في النطاق نفسه':'Interference estimated from detected networks in the same band'):(lang==='ar'?'لم تُرصد شبكات منافسة في النطاق نفسه؛ التقدير يعتمد على سرعة الربط فقط':'No competing APs detected in this band; estimate is based on link rate only')} · ${lang==='ar'?'تأكد من دعم الراوتر والجهاز لهذا العرض':'Confirm router and client support'}</small></div>`:`<div class="note">${lang==='ar'?'تعذر تحديد نطاق Wi-Fi أو خيارات عرض القناة من معلومات الاتصال الحالية.':'Could not determine the Wi-Fi band or channel-width options from the current connection.'}</div>`;
+  $('widthStats').innerHTML=`<div class="stat"><strong>${cur.band}</strong><small>${lang==='ar'?'النطاق':'Band'}</small></div><div class="stat"><strong>${cur.rssi} dBm</strong><small>${lang==='ar'?'الإشارة':'Signal'}</small></div><div class="stat"><strong>${cur.link} Mbps</strong><small>${lang==='ar'?'سرعة الربط':'Link speed'}</small></div>`;
+  drawBars($('widthGraph'),rows.map(x=>({labelKey:String(x.width),valueKey:'score',...x})),'width','score',100);
+  $('widthRows').innerHTML=rows.map(x=>`<div class="channel-row"><b>${x.width} MHz</b><div class="channel-track"><i style="width:${x.score}%"></i></div><span>${x.score}/100</span></div>`).join('');
+  save('Channel Width',`Band ${cur.band}; ${best?`estimated ${best.width} MHz`:'unavailable'}; ${bandNets.length} neighboring networks in band; scan ${scan.status}`);
+}
+function renderChannelAnalysis(nets,cur,scan={}){
+  const bands=[];
+  if(cur.band&&cur.band!=='Unknown')bands.push(cur.band);
+  for(const n of nets){if(n.band!=='Unknown'&&!bands.includes(n.band))bands.push(n.band)}
+  const supported=bands.filter(b=>channelCandidates(b).length);
+  if(!supported.length){
+    $('channelStatus').textContent=lang==='ar'?'تعذر تحديد نطاقات Wi-Fi المتاحة من نتائج الاتصال والمسح.':'Could not determine available Wi-Fi bands from connection and scan results.';
+    $('channelRecommendation').innerHTML='';$('channelGraph').innerHTML='';$('channelRanking').innerHTML='';return;
+  }
+  const all=[];
+  const perBand={};
+  for(const band of supported){
+    const bandNets=nets.filter(n=>n.band===band);
+    const rows=channelCandidates(band).map(c=>{
+      const interference=scoreChannel(c,bandNets);
+      return {...c,interference,quality:Math.max(0,100-interference)};
+    }).sort((a,b)=>b.quality-a.quality||a.channel-b.channel);
+    perBand[band]={rows,bandNets};
+    for(const row of rows)all.push({...row,chartLabel:(band==='2.4 GHz'?'2.4':band==='5 GHz'?'5':'6')+'·'+row.channel});
+  }
+  $('channelStatus').textContent=(lang==='ar'?`النطاقات التي جرى تحليلها: ${supported.join(' و ')} · الشبكات المجاورة: ${nets.length} · نتائج Android: ${scan.count||0}`:`Bands analyzed: ${supported.join(', ')} · Nearby networks: ${nets.length} · Android results: ${scan.count||0}`)+`\n${scanStatusText(scan)}`;
+  $('channelRecommendation').innerHTML=supported.map(band=>{
+    const {rows,bandNets}=perBand[band];const best=rows[0];
+    return `<div class="recommend-card" style="margin:8px 0"><div>${lang==='ar'?'أفضل قناة مقترحة — ':'Best recommended channel — '}${band}</div><strong>CH ${best.channel}</strong><div>${lang==='ar'?'الملاءمة':'Suitability'}: ${Math.round(best.quality)}% · ${lang==='ar'?'التداخل المقدّر':'Estimated interference'}: ${Math.round(best.interference)}%</div><small>${bandNets.length? (lang==='ar'?'التقدير مبني على الشبكات المرصودة في هذا النطاق':'Estimate based on detected networks in this band'):(lang==='ar'?'لم تُرصد شبكات منافسة في هذا النطاق؛ القنوات متعادلة تقريباً':'No competing networks detected in this band; candidates are effectively tied')}.</small></div>`;
+  }).join('');
+  $('channelBand').innerHTML=`<span class="smallbtn">${supported.join(' · ')}</span><span class="muted">${lang==='ar'?'الرسم يوضح نسبة التداخل المقدّرة؛ العمود الأعلى يعني تداخلاً أكبر':'Chart shows estimated interference; taller bars mean more interference'}</span>`;
+  const chartRows=all.map(x=>({label:x.chartLabel,interference:x.interference}));
+  drawBars($('channelGraph'),chartRows,'label','interference',100);
+  $('channelRanking').innerHTML=supported.map(band=>{
+    const rows=perBand[band].rows;
+    return `<div style="margin-top:12px"><h3 style="font-size:14px">${lang==='ar'?'ترتيب قنوات':'Channel ranking'} — ${band}</h3>`+rows.map((x,i)=>`<div class="channel-row"><b>${i+1===1?(lang==='ar'?'الأفضل':'Best'):'#'+(i+1)} · CH ${x.channel}</b><div class="channel-track"><i style="width:${Math.max(1,x.quality)}%"></i></div><span>${Math.round(x.quality)}%</span><small style="min-width:78px;text-align:end">${lang==='ar'?'تداخل':'Interference'} ${Math.round(x.interference)}%</small></div>`).join('')+'</div>';
+  }).join('');
+  const visible=[...nets].sort((a,b)=>b.rssi-a.rssi).slice(0,20);
+  $('channelNetworks').innerHTML=`<h3 style="font-size:14px">${lang==='ar'?'كل الشبكات المجاورة المرصودة':'All detected nearby networks'}</h3><p class="muted">${lang==='ar'?'يُقدّر التداخل من قرب القنوات وقوة الإشارة وعرض القناة المعلن من Android. لا يمثل ذلك قياساً مباشراً لإشغال الهواء أو الضجيج.':'Interference is estimated from channel proximity, signal strength and channel width reported by Android. This is not a direct airtime or noise-floor measurement.'}</p>`+(visible.length?visible.map(n=>{const currentFreq=Number(cur.frequency)||channelCenterMHz(cur.band,cur.channel),currentHalf=10,otherWidth=scanWidthMHz(n.width),overlap=cur.band===n.band?Math.max(0,Math.min(currentFreq+currentHalf,n.frequency+otherWidth/2)-Math.max(currentFreq-currentHalf,n.frequency-otherWidth/2)):0;const interference=overlap>0?(lang==='ar'?'تداخل ترددي محتمل':'Potential frequency overlap'):(lang==='ar'?'لا يوجد تداخل مباشر محسوب مع القناة الحالية':'No direct overlap calculated with current channel');return `<div class="result"><span><b>${escapeHtml(n.ssid)}</b><br><small>${n.band} · CH ${n.channel} · ${n.frequency} MHz · ${otherWidth} MHz</small><br><small>${interference}</small></span><b>${n.rssi} dBm</b></div>`}).join(''):`<p class="muted">${lang==='ar'?'لم يسترجع Android أي شبكة مجاورة.':'Android returned no nearby networks.'}</p>`);
+  save('Best Channel',`Bands ${supported.join(', ')}; ${supported.map(b=>b+': CH '+perBand[b].rows[0].channel+' ('+Math.round(perBand[b].rows[0].quality)+'%)').join('; ')}; ${nets.length} nearby networks; scan ${scan.status}`);
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function makeReport(){
+  let data={date:new Date().toLocaleString(),dns:$("dnsPair").innerText,mtu:$("mtuResult").innerText,packet:$("packetResult").innerText,speed:$("speedInfo").innerText,wifi:$("wifiInfo").innerText};
+  report=Object.entries(data).map(([k,v])=>k.toUpperCase()+"\n"+(v||"Not tested")).join("\n\n");
+  $("reportText").textContent=report;
+  save("Report","Network report generated");
+}
+
+function shareReport(){if(!report)makeReport();AndroidBridge.shareText(report)}
+
+applyPrefs();
+$("dnsCount").textContent=allServers().length;
+renderDnsChoices();
+renderDNS();
+if($("currentDnsSwitch"))$("currentDnsSwitch").checked=currentDnsEnabled;
+if(currentDnsEnabled&&window.AndroidBridge&&AndroidBridge.getCurrentDns)AndroidBridge.getCurrentDns();
+try{AndroidBridge.getDnsVpnState();}catch(e){}
+</script>
+</body>
+</html>
+

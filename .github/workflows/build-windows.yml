@@ -1,0 +1,42 @@
+
+name: Build WIFI Analyst Windows Portable EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build portable EXE
+        shell: pwsh
+        run: |
+          dotnet publish .\WIFIAnalyst.Windows.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o .\publish-win-x64
+
+      
+      - name: Upload portable EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: WIFI-Analyst-Windows-Portable-x64
+          path: publish-win-x64/WIFI-Analyst.exe
+          if-no-files-found: error
+          retention-days: 14
